@@ -62,6 +62,13 @@
       </div>
     </div>
 
+    <!-- 发运模块：承运换单/运输回执迟到恢复台 -->
+    <ShipmentCarrierPanel
+      v-if="meta.key === 'shipment'"
+      ref="carrierPanel"
+      :default-shipment-id="carrierShipmentId"
+    />
+
     <table class="data-table">
       <thead>
         <tr>
@@ -99,6 +106,15 @@
               type="button"
               @click="viewUpstream(row)" title="查看上游工序">
               查看上游
+            </button>
+            <button
+              v-if="meta.key === 'shipment'"
+              class="link carrier-link"
+              type="button"
+              :data-testid="`carrier-${row.id}`"
+              @click="openCarrierPanel(row)"
+              title="核对实际受理物流单、承运换单与收货回执">
+              承运回执
             </button>
           </td>
         </tr>
@@ -145,6 +161,7 @@ import {
   runAction as applyAction,
 } from '@/api/backend-service'
 import { fetchTraceChain } from '@/api/pipeline-client'
+import ShipmentCarrierPanel from '@/views/ShipmentCarrierPanel.vue'
 import type { EntryRow } from '@/data/types'
 
 const props = defineProps<{ moduleKey: string }>()
@@ -175,6 +192,18 @@ const traceBatchNo = ref('')
 const traceChain = ref<any[]>([])
 const traceLoading = ref(false)
 const traceError = ref('')
+
+// 发运承运回执恢复台
+const carrierPanel = ref<InstanceType<typeof ShipmentCarrierPanel> | null>(null)
+const carrierShipmentId = ref<number | null>(null)
+
+function openCarrierPanel(row: EntryRow) {
+  carrierShipmentId.value = Number(row.id)
+  // 等待面板以新发运单 ID 渲染后触发核对
+  setTimeout(() => {
+    void carrierPanel.value?.loadDetail()
+  }, 0)
+}
 
 const stats = computed(() => [
   { label: meta.metrics[0], value: total.value },
@@ -370,6 +399,20 @@ onMounted(reload)
 }
 .trace-link:hover, .upstream-link:hover {
   background: #27ae60;
+  color: white !important;
+}
+.carrier-link {
+  color: #2f6fdb !important;
+  margin-left: 6px;
+  padding: 2px 6px;
+  font-size: 11px;
+  border: 1px solid #2f6fdb;
+  border-radius: 3px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.carrier-link:hover {
+  background: #2f6fdb;
   color: white !important;
 }
 </style>

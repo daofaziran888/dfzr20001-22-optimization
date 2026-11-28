@@ -29,3 +29,25 @@ class EntryPayload(BaseModel):
 class ActionPayload(BaseModel):
     action: str
     remark: str | None = None
+
+
+class CarrierReceiptPayload(BaseModel):
+    """承运方回执（承运确认/承运换单）。"""
+    tracking_no: str
+    receipt_kind: str = Field(description="承运确认 或 承运换单")
+    request_id: str | None = None
+    source_terminal: str | None = None
+
+
+class DeliveryReceiptPayload(BaseModel):
+    """收货方签收回执。"""
+    tracking_no: str
+    request_id: str | None = None
+    source_terminal: str | None = None
+
+
+class CarrierReplacePayload(BaseModel):
+    """值班员发起的承运换单申请。"""
+    new_tracking_no: str
+    request_id: str | None = None
+    source_terminal: str | None = None

@@ -5,7 +5,9 @@
 from __future__ import annotations
 
 import copy
+import threading
 import time
+from contextlib import contextmanager
 from typing import Any
 
 from app.seed import SEED_ROWS
@@ -24,8 +26,19 @@ class Store:
         self._idempotency: dict[str, dict[str, Any]] = {}
         # 冻结标记：被不合格处置关联的记录 id -> True
         self._frozen: dict[tuple[str, int], str] = {}
+        # 业务写锁：串行化承运换单/回执等会并发到达的办理，保证一次货只有一张在跟承运单
+        self._lock = threading.RLock()
         # 初始化建种子血缘索引
         self._build_lineage_from_seed()
+
+    @contextmanager
+    def locked(self):
+        """提供进程内串行化的业务临界区（可重入）。"""
+        self._lock.acquire()
+        try:
+            yield
+        finally:
+            self._lock.release()
 
     # ── 表操作 ──
 
